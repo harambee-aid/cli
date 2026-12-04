@@ -6,12 +6,13 @@ import {
   SdpError,
   SourceError,
 } from '@harambee-aid/connectors';
+import { SUPPORTED_LOCALES, type ReportLocale } from '@harambee-aid/core';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Command, CommanderError } from 'commander';
 import { discard } from './commands/discard.js';
 import { prepare, PrepareError } from './commands/prepare.js';
 import { push, PushError } from './commands/push.js';
-import { report, ReportError, type ReportFormat } from './commands/report.js';
+import { report, ReportError, type ReportFormat, type ReportOptions } from './commands/report.js';
 import { sample, SampleError } from './commands/sample.js';
 import { sync, SyncError } from './commands/sync.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
@@ -176,18 +177,28 @@ export async function run(
       }),
     );
 
+  const REPORT_FORMATS: readonly string[] = ['markdown', 'csv', 'json', 'html'];
+
   program
     .command('report')
     .description('print a reconciliation report for donors. it holds no names or contacts')
     .requiredOption('-n, --name <name>', 'the batch to report on')
-    .option('-f, --format <format>', 'markdown or csv', 'markdown')
+    .option('-f, --format <format>', 'markdown, csv, json, or html', 'markdown')
+    .option('-l, --locale <code>', `translate the report: ${SUPPORTED_LOCALES.join(', ')}`)
     .option('-o, --output <file>', 'write the report to a file instead of printing it')
-    .action((opts: { name: string; format: string; output?: string }) =>
+    .action((opts: { name: string; format: string; locale?: string; output?: string }) =>
       withState((config, state) => {
-        if (opts.format !== 'markdown' && opts.format !== 'csv') {
-          throw new ReportError('the format must be markdown or csv');
+        if (!REPORT_FORMATS.includes(opts.format)) {
+          throw new ReportError(`the format must be one of: ${REPORT_FORMATS.join(', ')}`);
         }
-        const text = report({ config, state }, opts.name, opts.format as ReportFormat);
+        if (opts.locale !== undefined && !(SUPPORTED_LOCALES as readonly string[]).includes(opts.locale)) {
+          throw new ReportError(
+            `unknown locale "${opts.locale}". supported: ${SUPPORTED_LOCALES.join(', ')}`,
+          );
+        }
+        const reportOpts: ReportOptions = { format: opts.format as ReportFormat };
+        if (opts.locale) reportOpts.locale = opts.locale as ReportLocale;
+        const text = report({ config, state }, opts.name, reportOpts);
         if (opts.output) {
           writeFileSync(opts.output, text);
           io.out(`Wrote ${opts.output}`);
@@ -204,7 +215,9 @@ export async function run(
     .requiredOption('-s, --seed <text>', 'a seed chosen after payments finished, recorded so anyone can re-run it')
     .option('--size <count>', 'how many people')
     .option('--percent <percent>', 'what percent of the paid people, rounded up')
-    .action((opts: { name: string; seed: string; size?: string; percent?: string }) =>
+    .option('--by <field>', 'group by this mapped field and sample from each group independently')
+    .option('--exclude-previous', 'skip people who appeared in any earlier sample from this batch')
+    .action((opts: { name: string; seed: string; size?: string; percent?: string; by?: string; excludePrevious?: boolean }) =>
       withState((config, state) => {
         const number = (text: string | undefined): number | undefined => {
           if (text === undefined) return undefined;
@@ -212,6 +225,11 @@ export async function run(
           if (!Number.isFinite(n)) throw new SampleError(`"${text}" is not a number`);
           return n;
         };
+        if (opts.by !== undefined && opts.by !== config.mapping.group) {
+          throw new SampleError(
+            `"${opts.by}" is not the configured group field. the config has mapping.group set to "${config.mapping.group ?? '(none)'}"`,
+          );
+        }
         const size = number(opts.size);
         const percent = number(opts.percent);
         const r = sample(
@@ -221,9 +239,12 @@ export async function run(
             seed: opts.seed,
             ...(size !== undefined ? { size } : {}),
             ...(percent !== undefined ? { percent } : {}),
+            ...(opts.by !== undefined ? { by: opts.by } : {}),
+            ...(opts.excludePrevious ? { excludePrevious: true } : {}),
           },
         );
         io.out(`Sampled ${r.sampled} of ${r.paid} paid people with seed "${opts.seed}".`);
+        if (r.stratified) io.out(`Grouped by: ${opts.by}`);
         io.out(`List: ${r.path}`);
       }),
     );

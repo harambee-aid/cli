@@ -35,8 +35,8 @@ describe('saveBatch', () => {
       pushedAt: null,
     });
     expect(state.transfersOf('Nov')).toEqual([
-      { submissionId: '1', batchId: 1, amount: '10.00', paymentStatus: null },
-      { submissionId: '2', batchId: 1, amount: '10.00', paymentStatus: null },
+      { submissionId: '1', batchId: 1, amount: '10.00', paymentStatus: null, groupName: null },
+      { submissionId: '2', batchId: 1, amount: '10.00', paymentStatus: null, groupName: null },
     ]);
     expect(state.rejectionsOf('Nov')).toEqual([
       { submissionId: '3', code: 'duplicate', detail: 'same phone as 1' },

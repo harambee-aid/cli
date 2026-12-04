@@ -7,6 +7,7 @@ import {
   buildReport,
   mapSubmission,
   renderReportCsv,
+  resolvePath,
   sumAmounts,
   validateBeneficiary,
   type Rejection,
@@ -112,11 +113,26 @@ export async function prepare(deps: PrepareDeps, name: string): Promise<PrepareR
   writeFileSync(instructionsPath, csv, { mode: 0o600 });
   writeFileSync(reviewPath, renderReportCsv(report));
 
-  const transfers: StagedTransfer[] = batch.transfers.map((t) => ({
-    submissionId: t.beneficiary.submissionId,
-    amount: t.amount,
-    ...keysOf(t.beneficiary, rules.contact),
-  }));
+  // build a lookup from submission id to group value (only when group field is configured)
+  const groupField = config.mapping.group;
+  const groupBySubmission = new Map<string, string>();
+  if (groupField) {
+    for (const s of keep) {
+      const val = resolvePath(s.fields, groupField);
+      if (typeof val === 'string' && val.trim()) groupBySubmission.set(s.id, val.trim());
+    }
+  }
+
+  const transfers: StagedTransfer[] = batch.transfers.map((t) => {
+    const transfer: StagedTransfer = {
+      submissionId: t.beneficiary.submissionId,
+      amount: t.amount,
+      ...keysOf(t.beneficiary, rules.contact),
+    };
+    const groupName = groupBySubmission.get(t.beneficiary.submissionId);
+    if (groupName !== undefined) transfer.groupName = groupName;
+    return transfer;
+  });
   try {
     state.saveBatch(
       {

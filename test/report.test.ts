@@ -51,7 +51,7 @@ describe('report', () => {
 
   it('can write the rows as csv', () => {
     state.recordPaymentStatus('s1', 'PAID');
-    const rows = parse(report(deps(), 'Nov', 'csv'), { columns: true }) as Record<string, string>[];
+    const rows = parse(report(deps(), 'Nov', { format: 'csv' }), { columns: true }) as Record<string, string>[];
     expect(rows.map((r) => `${r['submission_id']}:${r['status']}:${r['amount']}`)).toEqual([
       's1:paid:30.00',
       's4:staged:25.00',
@@ -63,7 +63,7 @@ describe('report', () => {
   it('holds no names, phone numbers or birth dates', () => {
     state.recordPaymentStatus('s1', 'PAID');
     for (const format of ['markdown', 'csv'] as const) {
-      const text = report(deps(), 'Nov', format);
+      const text = report(deps(), 'Nov', { format });
       for (const secret of ['Person', '254712345678', '0712', '1990-04-12', 'call me']) {
         expect(text).not.toContain(secret);
       }
@@ -81,4 +81,47 @@ describe('report', () => {
     );
     expect(() => report(deps(), 'Odd')).toThrow(ReportError);
   });
+});
+
+describe('report - json format', () => {
+  it('returns parseable json with the batch name', () => {
+    const json = JSON.parse(report(deps(), 'Nov', { format: 'json' })) as { name: string };
+    expect(json.name).toBe('Nov');
+  });
+
+  it('holds no names or contacts in json output', () => {
+    const text = report(deps(), 'Nov', { format: 'json' });
+    for (const secret of ['Person', '254712345678', '1990-04-12']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+});
+
+describe('report - html format', () => {
+  it('returns an html document with the batch name', () => {
+    const html = report(deps(), 'Nov', { format: 'html' });
+    expect(html).toContain('<!DOCTYPE html>');
+    expect(html).toContain('Nov');
+  });
+
+  it('holds no names or contacts in html output', () => {
+    const html = report(deps(), 'Nov', { format: 'html' });
+    for (const secret of ['Person', '254712345678', '1990-04-12']) {
+      expect(html).not.toContain(secret);
+    }
+  });
+
+  it('translates the html report when a locale is given', () => {
+    const html = report(deps(), 'Nov', { format: 'html', locale: 'sw' });
+    expect(html).toContain('Upatanisho');
+    expect(html).toContain('lang="sw"');
+  });
+});
+
+describe('report - locale option', () => {
+  it('translates the markdown report when a locale is given', () => {
+    const md = report(deps(), 'Nov', { locale: 'fr' });
+    expect(md).toContain('Réconciliation');
+  });
+
 });

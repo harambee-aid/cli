@@ -401,7 +401,7 @@ describe('harambee report and sample', () => {
   it('refuses an unknown format or batch', async () => {
     await paid();
     expect(await cli('report', '--name', 'Nov', '--format', 'xml')).toBe(1);
-    expect(errLines).toEqual(['error: the format must be markdown or csv']);
+    expect(errLines).toEqual(['error: the format must be one of: markdown, csv, json, html']);
     errLines = [];
     expect(await cli('report', '--name', 'Nope')).toBe(1);
     expect(errLines).toEqual(['error: no batch named "Nope"']);

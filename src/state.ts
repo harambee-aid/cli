@@ -10,6 +10,7 @@ export interface StagedTransfer {
   amount: string;
   contactKey?: string;
   idKey?: string;
+  groupName?: string | null;
 }
 
 export interface StoredRejection {
@@ -47,13 +48,20 @@ const SCHEMA = `
     amount TEXT NOT NULL,
     payment_status TEXT,
     contact_key TEXT,
-    id_key TEXT
+    id_key TEXT,
+    group_name TEXT
   );
   CREATE TABLE IF NOT EXISTS rejections (
     batch_id INTEGER NOT NULL REFERENCES batches(id),
     submission_id TEXT NOT NULL,
     code TEXT NOT NULL,
     detail TEXT
+  );
+  CREATE TABLE IF NOT EXISTS samples (
+    batch_name TEXT NOT NULL,
+    sample_name TEXT NOT NULL,
+    submission_id TEXT NOT NULL,
+    PRIMARY KEY (batch_name, sample_name, submission_id)
   );
 `;
 
@@ -69,6 +77,11 @@ export class State {
     const db = new DatabaseSync(path);
     db.exec('PRAGMA foreign_keys = ON');
     db.exec(SCHEMA);
+    // migrate ledgers that pre-date the group_name column
+    const cols = db.prepare("PRAGMA table_info(transfers)").all() as { name: string }[];
+    if (!cols.some((c) => c.name === 'group_name')) {
+      db.exec('ALTER TABLE transfers ADD COLUMN group_name TEXT');
+    }
     // it holds pseudonymous contact keys, so only its owner should read it
     if (path !== ':memory:') chmodSync(path, 0o600);
     return new State(db);
@@ -113,10 +126,10 @@ export class State {
       const batchId = Number(inserted.lastInsertRowid);
 
       const addTransfer = db.prepare(
-        'INSERT INTO transfers (submission_id, batch_id, amount, contact_key, id_key) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO transfers (submission_id, batch_id, amount, contact_key, id_key, group_name) VALUES (?, ?, ?, ?, ?, ?)',
       );
       for (const t of batch.transfers) {
-        addTransfer.run(t.submissionId, batchId, t.amount, t.contactKey ?? null, t.idKey ?? null);
+        addTransfer.run(t.submissionId, batchId, t.amount, t.contactKey ?? null, t.idKey ?? null, t.groupName ?? null);
       }
 
       const addRejection = db.prepare(
@@ -219,6 +232,7 @@ export class State {
       batchId: r['batch_id'] as number,
       amount: r['amount'] as string,
       paymentStatus: (r['payment_status'] as string | null) ?? null,
+      groupName: (r['group_name'] as string | null) ?? null,
     }));
   }
 
@@ -246,6 +260,54 @@ export class State {
     if (Number(result.changes) === 0) {
       throw new StateError(`submission ${submissionId} was never staged`);
     }
+  }
+
+  // returns paid submission ids keyed by their group_name. ids with no group
+  // are omitted
+  groupsOf(batchName: string): Record<string, string[]> {
+    const rows = this.db
+      .prepare(
+        `SELECT t.submission_id, t.group_name FROM transfers t
+         JOIN batches b ON b.id = t.batch_id
+         WHERE b.name = ? AND t.payment_status = 'PAID' AND t.group_name IS NOT NULL`,
+      )
+      .all(batchName) as Row[];
+    const out: Record<string, string[]> = {};
+    for (const r of rows) {
+      const group = r['group_name'] as string;
+      (out[group] ??= []).push(r['submission_id'] as string);
+    }
+    return out;
+  }
+
+  // stores which submission ids appeared in a named sample, so they can be
+  // excluded from future runs
+  recordSample(batchName: string, sampleName: string, ids: readonly string[]): void {
+    const insert = this.db.prepare(
+      'INSERT OR IGNORE INTO samples (batch_name, sample_name, submission_id) VALUES (?, ?, ?)',
+    );
+    this.db.exec('BEGIN');
+    try {
+      for (const id of ids) insert.run(batchName, sampleName, id);
+      this.db.exec('COMMIT');
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  // returns ids from all samples for this batch, optionally excluding one
+  // sample by name. passing the current seed excludes it so a re-run gets the
+  // same pool and therefore the same result
+  sampledIds(batchName: string, excludeSampleName?: string): string[] {
+    const rows = excludeSampleName !== undefined
+      ? (this.db
+          .prepare('SELECT DISTINCT submission_id FROM samples WHERE batch_name = ? AND sample_name != ?')
+          .all(batchName, excludeSampleName) as Row[])
+      : (this.db
+          .prepare('SELECT DISTINCT submission_id FROM samples WHERE batch_name = ?')
+          .all(batchName) as Row[]);
+    return rows.map((r) => r['submission_id'] as string);
   }
 }
 

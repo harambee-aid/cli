@@ -34,6 +34,7 @@ const mapping = z
     nationalId: field,
     householdSize: field,
     verification: field,
+    group: field,
   })
   .strict();
 
