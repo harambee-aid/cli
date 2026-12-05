@@ -116,9 +116,9 @@ export async function run(
       writeErr: (text) => io.err(text.trimEnd()),
     });
 
-  const withState = async <T>(fn: (config: Config, state: State) => Promise<T> | T): Promise<T> => {
+  const withState = async <T>(fn: (config: Config, state: State) => Promise<T> | T, preview = false): Promise<T> => {
     const config = loadConfig(program.opts<{ config: string }>().config, env);
-    const state = State.open(config.state);
+    const state = preview ? State.openForPreview(config.state) : State.open(config.state);
     try {
       return await fn(config, state);
     } finally {
@@ -162,7 +162,7 @@ export async function run(
             io.out(`Next: check the review file, then run: harambee push --name ${r.name}`);
           }
         }
-      }),
+      }, opts.dryRun === true),
     );
 
   program

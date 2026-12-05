@@ -51,6 +51,28 @@ out: ${JSON.stringify(join(dir, 'out'))}
 
 const cli = (...args: string[]) => run(['node', 'harambee', '--config', configPath, ...args], io, env);
 
+describe('prepare dry run', () => {
+  it('does not create a ledger or output files', async () => {
+    expect(await cli('prepare', '--name', 'Preview', '--dry-run')).toBe(0);
+    expect(existsSync(join(dir, 'state.sqlite'))).toBe(false);
+    expect(existsSync(join(dir, 'out'))).toBe(false);
+  });
+
+  it('reads existing staged people without changing the ledger', async () => {
+    expect(await cli('prepare', '--name', 'First')).toBe(0);
+    const ledgerPath = join(dir, 'state.sqlite');
+    const before = readFileSync(ledgerPath);
+    const registrations = join(dir, 'registrations.csv');
+    writeFileSync(registrations, readFileSync(registrations, 'utf8') +
+      '5,2026-11-02T10:10:00,New,0712345680,1988-07-21,2\n');
+    outLines.length = 0;
+    expect(await cli('prepare', '--name', 'Preview', '--dry-run')).toBe(0);
+    expect(outLines[0]).toContain('2 already staged in earlier batches');
+    expect(readFileSync(ledgerPath)).toEqual(before);
+    expect(existsSync(join(dir, 'out', 'Preview.instructions.csv'))).toBe(false);
+  });
+});
+
 interface Request {
   method: string;
   path: string;

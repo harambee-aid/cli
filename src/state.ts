@@ -1,4 +1,4 @@
-import { chmodSync } from 'node:fs';
+import { chmodSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 export class StateError extends Error {
@@ -72,6 +72,16 @@ export class State {
     // it holds pseudonymous contact keys, so only its owner should read it
     if (path !== ':memory:') chmodSync(path, 0o600);
     return new State(db);
+  }
+
+  static openForPreview(path: string): State {
+    try {
+      statSync(path);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return State.open(':memory:');
+      throw err;
+    }
+    return new State(new DatabaseSync(path, { readOnly: true }));
   }
 
   close(): void {
