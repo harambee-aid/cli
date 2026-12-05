@@ -17,6 +17,7 @@ export interface PushDeps {
   state: State;
   sdp: Staging;
   now?: Date;
+  deleteInstructions?: boolean;
 }
 
 export interface PushResult {
@@ -82,6 +83,12 @@ export async function push(deps: PushDeps, name: string): Promise<PushResult> {
 
   const disbursement = await sdp.getDisbursement(id);
   const transfers = state.transfersOf(name);
+  
+  if (deps.deleteInstructions) {
+    const { unlinkSync } = await import('node:fs');
+    unlinkSync(path);
+  }
+  
   return {
     name,
     disbursementId: id,

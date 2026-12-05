@@ -154,15 +154,27 @@ export async function run(
     .command('push')
     .description('stage a prepared batch in the SDP. nothing is paid until someone starts it there')
     .requiredOption('-n, --name <name>', 'the batch to push')
-    .action((opts: { name: string }) =>
+    .option('--delete-instructions', 'remove the instructions file after successful upload')
+    .action((opts: { name: string; deleteInstructions?: boolean }) =>
       withState(async (config, state) => {
-        const r = await push({ config, state, sdp: sdpClient(config, deps) }, opts.name);
+        const r = await push(
+          { 
+            config, 
+            state, 
+            sdp: sdpClient(config, deps),
+            deleteInstructions: opts.deleteInstructions 
+          }, 
+          opts.name
+        );
         io.out(
           r.resumed
             ? `Resumed the earlier push of "${r.name}" (disbursement ${r.disbursementId}).`
             : `Created disbursement "${r.name}" in the SDP (${r.disbursementId}).`,
         );
         io.out(`Uploaded ${r.payments} payments totalling ${r.total}. Status: ${r.status}.`);
+        if (opts.deleteInstructions) {
+          io.out(`Deleted ${opts.name}.instructions.csv`);
+        }
         io.out('Nothing has been paid. Start the disbursement in the SDP when you are ready to pay.');
       }),
     );
