@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@harambee-aid/connectors':
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.2.0
+        version: 0.2.0
       '@harambee-aid/core':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.2.0
+        version: 0.2.0
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -84,12 +84,12 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@harambee-aid/connectors@0.1.2':
-    resolution: {integrity: sha512-NWRbNVlbZuXJOqLHoR/gD6EsFq1BCEJlFVaSKc5gScLPc1y1rNXqLmZDJVW06HwNTHSr29VWFN8/zsWA5Cvogg==}
+  '@harambee-aid/connectors@0.2.0':
+    resolution: {integrity: sha512-8rpHRoqB4ay3RVNJ21r5xpVnU4uWBGsQ9gxAGimUcnXsePLvZm1j0RQCJLHsOr8M1hrLTVb9iuyGHwCAM6T/Ng==}
     engines: {node: '>=22'}
 
-  '@harambee-aid/core@0.1.1':
-    resolution: {integrity: sha512-AIOnG/GkNx2afh6xmJXAAdVBcHs/eZWST4pagczbIGu0p6hA8u/ThZzyUxbtiLJX9nuuQ2Vimo/I1zmx6NciYA==}
+  '@harambee-aid/core@0.2.0':
+    resolution: {integrity: sha512-I8ZerYoR8ClKXUojQGju+RT8lUNHVqrTGjbJuDlEoQZJFn1SvICkq/15HwuYIOyjLI0tNh8IG85oL/QW36b1IQ==}
     engines: {node: '>=22'}
 
   '@humanfs/core@0.19.2':
@@ -908,13 +908,13 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@harambee-aid/connectors@0.1.2':
+  '@harambee-aid/connectors@0.2.0':
     dependencies:
-      '@harambee-aid/core': 0.1.1
+      '@harambee-aid/core': 0.2.0
       csv-parse: 7.0.3
       zod: 4.6.7
 
-  '@harambee-aid/core@0.1.1':
+  '@harambee-aid/core@0.2.0':
     dependencies:
       libphonenumber-js: 1.13.17
 

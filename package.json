@@ -1,6 +1,6 @@
 {
   "name": "@harambee-aid/cli",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Harambee command line: pull field data, validate it and stage draft disbursements on the Stellar Disbursement Platform",
   "license": "Apache-2.0",
   "type": "module",
@@ -48,8 +48,8 @@
     "test:e2e": "MOCK_SDP_DIR=${MOCK_SDP_DIR:-../mock-sdp} vitest run test/e2e"
   },
   "dependencies": {
-    "@harambee-aid/connectors": "^0.1.2",
-    "@harambee-aid/core": "^0.1.1",
+    "@harambee-aid/connectors": "^0.2.0",
+    "@harambee-aid/core": "^0.2.0",
     "commander": "^15.1.0",
     "libphonenumber-js": "^1.13.17",
     "yaml": "^2.9.1",
