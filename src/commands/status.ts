@@ -10,6 +10,7 @@ export interface BatchStatus {
   paid: number;
   failed: number;
   pending: number;
+  canceled: number;
 }
 
 export function status(state: State, precision = 2): BatchStatus[] {
@@ -22,10 +23,12 @@ export function status(state: State, precision = 2): BatchStatus[] {
     let paid = 0;
     let failed = 0;
     let pending = 0;
+    let canceled = 0;
     
     for (const t of transfers) {
-      if (t.paymentStatus === 'SUCCESS') paid++;
+      if (t.paymentStatus === 'PAID' || t.paymentStatus === 'SUCCESS') paid++;
       else if (t.paymentStatus === 'FAILED') failed++;
+      else if (t.paymentStatus === 'CANCELED') canceled++;
       else pending++;
     }
     
@@ -44,6 +47,7 @@ export function status(state: State, precision = 2): BatchStatus[] {
       paid,
       failed,
       pending,
+      canceled,
     };
   });
 }

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { run } from '../src/main.js';
+import { State } from '../src/state.js';
 
 let dir: string;
 let configPath: string;
@@ -61,6 +62,17 @@ it('reports batch totals at the configured precision', async () => {
   outLines.length = 0;
   expect(await cli('status')).toBe(0);
   expect(outLines[0]).toContain('2 people, 0.002 total');
+});
+
+it('reports paid and canceled ledger outcomes separately', async () => {
+  expect(await cli('prepare', '--name', 'Outcomes')).toBe(0);
+  const state = State.open(join(dir, 'state.sqlite'));
+  state.recordPaymentStatus('1', 'PAID');
+  state.recordPaymentStatus('4', 'CANCELED');
+  state.close();
+  outLines.length = 0;
+  expect(await cli('status')).toBe(0);
+  expect(outLines[0]).toContain('paid 1, failed 0, pending 0, canceled 1');
 });
 
 describe('prepare dry run', () => {

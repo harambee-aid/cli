@@ -142,6 +142,10 @@ out: ${JSON.stringify(join(dir, 'out'))}
     expect(out[1]).toBe('Paid 10, failed 2, pending 0, canceled 0.');
 
     out.length = 0;
+    expect(await cli('status')).toBe(0);
+    expect(out.join('\n')).toContain('paid 10, failed 2, pending 0, canceled 0');
+
+    out.length = 0;
     expect(await cli('report', '--name', name)).toBe(0);
     const report = out.join('\n');
     expect(report).toContain('| Paid | 10 | 215.00 |');

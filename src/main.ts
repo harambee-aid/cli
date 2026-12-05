@@ -176,7 +176,7 @@ export async function run(
           return;
         }
         for (const b of batches) {
-          io.out(`${b.name}: ${b.stage}, ${b.people} people, ${b.total} total, paid ${b.paid}, failed ${b.failed}, pending ${b.pending}`);
+          io.out(`${b.name}: ${b.stage}, ${b.people} people, ${b.total} total, paid ${b.paid}, failed ${b.failed}, pending ${b.pending}, canceled ${b.canceled}`);
         }
       }),
     );
