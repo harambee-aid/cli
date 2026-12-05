@@ -136,7 +136,11 @@ export async function run(
       withState(async (config, state) => {
         const since = opts.since === undefined ? undefined : parseSince(opts.since);
         const r = await prepare(
-          { config, source: createSource(config), state, ...(since ? { since } : {}), dryRun: opts.dryRun },
+          {
+            config, source: createSource(config), state,
+            ...(since === undefined ? {} : { since }),
+            ...(opts.dryRun === undefined ? {} : { dryRun: opts.dryRun }),
+          },
           opts.name,
         );
         const globalOpts = program.opts<{ json?: boolean }>();
@@ -185,13 +189,13 @@ export async function run(
     .action((opts: { name: string; deleteInstructions?: boolean }) =>
       withState(async (config, state) => {
         const r = await push(
-          { 
-            config, 
-            state, 
+          {
+            config,
+            state,
             sdp: sdpClient(config, deps),
-            deleteInstructions: opts.deleteInstructions 
-          }, 
-          opts.name
+            ...(opts.deleteInstructions === undefined ? {} : { deleteInstructions: opts.deleteInstructions }),
+          },
+          opts.name,
         );
         io.out(
           r.resumed
