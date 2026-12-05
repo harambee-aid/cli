@@ -32,14 +32,32 @@ report ◀──sync── payment results ◀───────────�
 
 | Command | What it does |
 |---|---|
-| `harambee prepare --name <batch>` | Reads the registrations, checks them, prices them, and writes two files for you to review. Add `--since YYYY-MM-DD` to include only submissions from that UTC date onward |
-| `harambee push --name <batch>` | Stages the prepared batch in the SDP. Pays nothing |
+| `harambee prepare --name <batch>` | Reads the registrations, checks them, prices them, and writes two files for you to review. Add `--since YYYY-MM-DD` to include only submissions from that UTC date onward. Add `--dry-run` to see what would happen without writing files or touching the ledger |
+| `harambee status` | Lists all batches and their progress: name, stage, number of people, total amount, and payment counts |
+| `harambee push --name <batch>` | Stages the prepared batch in the SDP. Pays nothing. Add `--delete-instructions` to remove the instructions file after successful upload |
 | `harambee sync --name <batch>` | Pulls payment results from the SDP. `--write-back` also marks the submissions in Kobo |
 | `harambee report --name <batch>` | Prints a reconciliation report. `--format csv` and `--output <file>` are available |
 | `harambee sample --name <batch> --seed <text> --percent 10` | Picks paid people to check on, the same ones every time for the same seed |
 | `harambee discard --name <batch>` | Throws away a prepared batch that was never pushed, so you can fix something and prepare again |
 
 Every command reads `harambee.yml` in the current folder. Use `--config <path>` for another.
+
+## JSON output
+
+Add `--json` to any command to get structured output instead of English text:
+
+```sh
+harambee prepare --name Nov --json
+# {"name":"Nov","read":4,"beforeSince":0,"alreadyStaged":0,"staged":2,"total":"50.00","rejected":{},"instructionsPath":"...","reviewPath":"..."}
+```
+
+Errors are printed as JSON to standard error with a non-zero exit code:
+
+```sh
+harambee prepare --name Nov --json
+# stderr: {"error":"a batch named \"Nov\" already exists"}
+# exit code: 1
+```
 
 ## Try it without an SDP
 
@@ -126,7 +144,7 @@ in.
 
 | File | Holds personal data | Notes |
 |---|---|---|
-| `<out>/<batch>.instructions.csv` | Yes: phone or email, birth date or PIN | What `push` uploads. Only you can read it |
+| `<out>/<batch>.instructions.csv` | Yes: phone or email, birth date or PIN | What `push` uploads. Only you can read it. Use `--delete-instructions` to remove it after successful upload |
 | `<out>/<batch>.review.csv` | No | One row per registration with its status and the reason it was left out |
 | `<state>` (`harambee.sqlite`) | Hashed contacts and national ids | Only you can read it. The hashes keep casual eyes out but cannot stop someone who can guess phone numbers, so protect it like the registrations |
 | `<out>/<batch>.sample.csv` | No | Submission ids only. Staff look the contacts up in their own records |

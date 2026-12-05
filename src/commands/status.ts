@@ -1,0 +1,48 @@
+import type { State } from '../state.js';
+
+export interface BatchStatus {
+  name: string;
+  createdAt: string;
+  stage: 'prepared' | 'created in the SDP' | 'pushed';
+  people: number;
+  total: string;
+  paid: number;
+  failed: number;
+  pending: number;
+}
+
+export function status(state: State): BatchStatus[] {
+  const batches = state.listBatches();
+  return batches.map((batch) => {
+    const transfers = state.transfersOf(batch.name);
+    const people = transfers.length;
+    const total = transfers.reduce((sum, t) => sum + parseFloat(t.amount), 0).toFixed(2);
+    
+    let paid = 0;
+    let failed = 0;
+    let pending = 0;
+    
+    for (const t of transfers) {
+      if (t.paymentStatus === 'SUCCESS') paid++;
+      else if (t.paymentStatus === 'FAILED') failed++;
+      else pending++;
+    }
+    
+    const stage = batch.pushedAt 
+      ? 'pushed' 
+      : batch.disbursementId 
+        ? 'created in the SDP' 
+        : 'prepared';
+    
+    return {
+      name: batch.name,
+      createdAt: batch.createdAt,
+      stage,
+      people,
+      total,
+      paid,
+      failed,
+      pending,
+    };
+  });
+}

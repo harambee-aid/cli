@@ -27,6 +27,7 @@ export interface PrepareDeps {
   state: State;
   now?: Date;
   since?: Date;
+  dryRun?: boolean;
 }
 
 export interface PrepareResult {
@@ -109,6 +110,27 @@ export async function prepare(deps: PrepareDeps, name: string): Promise<PrepareR
     verification: rules.verification !== undefined,
   });
   const contentHash = createHash('sha256').update(csv).digest('hex');
+
+  if (deps.dryRun) {
+    const rejected: Partial<Record<RejectionCode, number>> = {};
+    for (const [code, count] of Object.entries(report.rejected)) {
+      if (count > 0) rejected[code as RejectionCode] = count;
+    }
+    return {
+      name,
+      read: submissions.length,
+      beforeSince: submissions.length - eligible.length,
+      alreadyStaged: eligible.length - fresh.length,
+      staged: batch.transfers.length,
+      total: sumAmounts(
+        batch.transfers.map((t) => t.amount),
+        precision,
+      ),
+      rejected,
+      instructionsPath: '',
+      reviewPath: '',
+    };
+  }
 
   const outDir = config.out;
   mkdirSync(outDir, { recursive: true });
