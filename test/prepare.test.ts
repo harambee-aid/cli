@@ -54,7 +54,7 @@ describe('prepare', () => {
         '+254712345678,s1,30.00,1990-04-12,s1\n' +
         '+254712345679,s4,25.00,1988-07-21,s4\n',
     );
-    expect(statSync(r.instructionsPath).mode & 0o777).toBe(0o600);
+    if (process.platform !== 'win32') expect(statSync(r.instructionsPath).mode & 0o777).toBe(0o600);
   });
 
   it('writes a review file with no personal data in it', async () => {

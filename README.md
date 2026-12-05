@@ -144,11 +144,15 @@ in.
 
 | File | Holds personal data | Notes |
 |---|---|---|
-| `<out>/<batch>.instructions.csv` | Yes: phone or email, birth date or PIN | What `push` uploads. Only you can read it. Use `--delete-instructions` to remove it after successful upload |
+| `<out>/<batch>.instructions.csv` | Yes: phone or email, birth date or PIN | What `push` uploads. Use `--delete-instructions` to remove it after successful upload |
 | `<out>/<batch>.review.csv` | No | One row per registration with its status and the reason it was left out |
-| `<state>` (`harambee.sqlite`) | Hashed contacts and national ids | Only you can read it. The hashes keep casual eyes out but cannot stop someone who can guess phone numbers, so protect it like the registrations |
+| `<state>` (`harambee.sqlite`) | Hashed contacts and national ids | The hashes keep casual eyes out but cannot stop someone who can guess phone numbers, so protect it like the registrations |
 | `<out>/<batch>.sample.csv` | No | Submission ids only. Staff look the contacts up in their own records |
 | `report` output | No | Safe to send to a donor as it is |
+
+On Unix, new instructions and ledger files use owner-only permissions. Check that any
+existing files and directories are also private. On Windows, place them in a directory
+whose access permissions restrict them to authorized users.
 
 ## Why it is safe to run twice
 

@@ -7,10 +7,11 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         node: [22, 24]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,11 +23,11 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - name: build the mock sdp for the end to end tests
-        run: |
-          git clone --depth 1 https://github.com/harambee-aid/mock-sdp "$RUNNER_TEMP/mock-sdp"
-          cd "$RUNNER_TEMP/mock-sdp"
-          pnpm install --frozen-lockfile
-          pnpm build
+        run: git clone --depth 1 https://github.com/harambee-aid/mock-sdp "${{ runner.temp }}/mock-sdp"
+      - run: pnpm install --frozen-lockfile
+        working-directory: ${{ runner.temp }}/mock-sdp
+      - run: pnpm exec tsc -p tsconfig.build.json
+        working-directory: ${{ runner.temp }}/mock-sdp
       - run: pnpm test
         env:
           MOCK_SDP_DIR: ${{ runner.temp }}/mock-sdp

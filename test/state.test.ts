@@ -154,7 +154,7 @@ describe('recordPaymentStatus', () => {
 });
 
 describe('file access', () => {
-  it('keeps the state file private to its owner', () => {
+  it.skipIf(process.platform === 'win32')('keeps the state file private to its owner', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'harambee-state-')), 'state.sqlite');
     State.open(path).close();
     expect(statSync(path).mode & 0o777).toBe(0o600);
