@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SdpError, type NewDisbursement } from '@harambee-aid/connectors';
@@ -75,6 +75,8 @@ describe('push', () => {
       payments: 2,
       total: '55.00',
       resumed: false,
+      instructionsDeleted: false,
+      warnings: [],
     });
   });
 
@@ -84,6 +86,36 @@ describe('push', () => {
       disbursementId: 'd-1',
       pushedAt: '2026-12-01T10:00:00.000Z',
     });
+  });
+
+  it('records the upload and warns when the follow-up status request fails', async () => {
+    const { sdp } = fakeSdp({
+      async getDisbursement() { throw new SdpError('unavailable', 503); },
+    });
+    const result = await push({ config, state, sdp, now, deleteInstructions: true }, 'Nov');
+    expect(result).toMatchObject({ status: 'unknown', instructionsDeleted: true });
+    expect(result.warnings).toEqual([expect.stringContaining('instructions were uploaded')]);
+    expect(state.getBatch('Nov')?.pushedAt).not.toBeNull();
+    expect(existsSync(join(out, 'Nov.instructions.csv'))).toBe(false);
+  });
+
+  it('warns when the uploaded instructions cannot be deleted', async () => {
+    const { sdp } = fakeSdp({
+      async uploadInstructions() { unlinkSync(join(out, 'Nov.instructions.csv')); },
+    });
+    const result = await push({ config, state, sdp, now, deleteInstructions: true }, 'Nov');
+    expect(result.instructionsDeleted).toBe(false);
+    expect(result.warnings).toEqual([expect.stringContaining('could not be deleted')]);
+    expect(state.getBatch('Nov')?.pushedAt).not.toBeNull();
+  });
+
+  it('keeps the instructions when upload fails', async () => {
+    const { sdp } = fakeSdp({
+      async uploadInstructions() { throw new SdpError('unavailable', 503); },
+    });
+    await expect(push({ config, state, sdp, now, deleteInstructions: true }, 'Nov')).rejects.toThrow('unavailable');
+    expect(existsSync(join(out, 'Nov.instructions.csv'))).toBe(true);
+    expect(state.getBatch('Nov')?.pushedAt).toBeNull();
   });
 
   it('refuses to push a batch twice', async () => {

@@ -203,9 +203,10 @@ export async function run(
             : `Created disbursement "${r.name}" in the SDP (${r.disbursementId}).`,
         );
         io.out(`Uploaded ${r.payments} payments totalling ${r.total}. Status: ${r.status}.`);
-        if (opts.deleteInstructions) {
+        if (r.instructionsDeleted) {
           io.out(`Deleted ${opts.name}.instructions.csv`);
         }
+        for (const warning of r.warnings) io.err(`warning: ${warning}`);
         io.out('Nothing has been paid. Start the disbursement in the SDP when you are ready to pay.');
       }),
     );

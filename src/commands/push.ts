@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { SdpError, type SdpClient } from '@harambee-aid/connectors';
 import { sumAmounts } from '@harambee-aid/core';
@@ -27,6 +27,8 @@ export interface PushResult {
   payments: number;
   total: string;
   resumed: boolean;
+  instructionsDeleted: boolean;
+  warnings: string[];
 }
 
 // stages the batch in the sdp and stops there. it never starts the disbursement
@@ -81,23 +83,37 @@ export async function push(deps: PushDeps, name: string): Promise<PushResult> {
   await sdp.uploadInstructions(id, csv, `${name}.csv`);
   state.markUploaded(name, deps.now);
 
-  const disbursement = await sdp.getDisbursement(id);
-  const transfers = state.transfersOf(name);
-  
+  const warnings: string[] = [];
+  let instructionsDeleted = false;
   if (deps.deleteInstructions) {
-    const { unlinkSync } = await import('node:fs');
-    unlinkSync(path);
+    try {
+      unlinkSync(path);
+      instructionsDeleted = true;
+    } catch {
+      warnings.push(`the instructions were uploaded, but ${path} could not be deleted. remove it manually`);
+    }
   }
-  
+
+  let status: string;
+  try {
+    status = (await sdp.getDisbursement(id)).status;
+  } catch {
+    status = 'unknown';
+    warnings.push('the instructions were uploaded, but the SDP status could not be retrieved. check it in the SDP');
+  }
+  const transfers = state.transfersOf(name);
+
   return {
     name,
     disbursementId: id,
-    status: disbursement.status,
+    status,
     payments: transfers.length,
     total: sumAmounts(
       transfers.map((t) => t.amount),
       config.amount.precision ?? 2,
     ),
     resumed,
+    instructionsDeleted,
+    warnings,
   };
 }
