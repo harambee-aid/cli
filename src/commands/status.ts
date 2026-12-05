@@ -1,3 +1,4 @@
+import { sumAmounts } from '@harambee-aid/core';
 import type { State } from '../state.js';
 
 export interface BatchStatus {
@@ -11,12 +12,12 @@ export interface BatchStatus {
   pending: number;
 }
 
-export function status(state: State): BatchStatus[] {
+export function status(state: State, precision = 2): BatchStatus[] {
   const batches = state.listBatches();
   return batches.map((batch) => {
     const transfers = state.transfersOf(batch.name);
     const people = transfers.length;
-    const total = transfers.reduce((sum, t) => sum + parseFloat(t.amount), 0).toFixed(2);
+    const total = sumAmounts(transfers.map((t) => t.amount), precision);
     
     let paid = 0;
     let failed = 0;

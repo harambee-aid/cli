@@ -169,8 +169,8 @@ export async function run(
     .command('status')
     .description('list all batches and their progress')
     .action(() =>
-      withState(async (_, state) => {
-        const batches = status(state);
+      withState(async (config, state) => {
+        const batches = status(state, config.amount.precision ?? 2);
         if (batches.length === 0) {
           io.out('No batches have been prepared yet.');
           return;

@@ -51,6 +51,18 @@ out: ${JSON.stringify(join(dir, 'out'))}
 
 const cli = (...args: string[]) => run(['node', 'harambee', '--config', configPath, ...args], io, env);
 
+it('reports batch totals at the configured precision', async () => {
+  const config = readFileSync(configPath, 'utf8').replace(
+    'amount: { rule: { type: per_household, base: "10", perMember: "5" } }',
+    'amount: { rule: { type: flat, amount: "0.001" }, precision: 3 }',
+  );
+  writeFileSync(configPath, config);
+  expect(await cli('prepare', '--name', 'Precise')).toBe(0);
+  outLines.length = 0;
+  expect(await cli('status')).toBe(0);
+  expect(outLines[0]).toContain('2 people, 0.002 total');
+});
+
 describe('prepare dry run', () => {
   it('does not create a ledger or output files', async () => {
     expect(await cli('prepare', '--name', 'Preview', '--dry-run')).toBe(0);
