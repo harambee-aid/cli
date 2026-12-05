@@ -195,6 +195,10 @@ pnpm test:e2e
 
 See the [contributing guide](https://github.com/harambee-aid/.github/blob/main/CONTRIBUTING.md).
 
+## Contributing and safety
+
+Pull requests touching `.github/`, `.vscode/`, lockfiles, package scripts, or binaries need a maintainer's review. The safety check blocks risky changes for review; passing it does not replace reading the changes.
+
 ## License
 
 Apache-2.0
