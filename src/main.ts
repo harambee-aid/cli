@@ -109,7 +109,7 @@ export async function run(
     .version(version, '-v, --version', 'print the version')
     .description('Stage beneficiary registrations as a disbursement in the Stellar Disbursement Platform')
     .option('-c, --config <path>', 'config file', 'harambee.yml')
-    .option('--json', 'output results as JSON')
+    .option('--json', 'output prepare results and errors as JSON')
     .exitOverride()
     .configureOutput({
       writeOut: (text) => io.out(text.trimEnd()),

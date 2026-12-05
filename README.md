@@ -44,14 +44,14 @@ Every command reads `harambee.yml` in the current folder. Use `--config <path>` 
 
 ## JSON output
 
-Add `--json` to any command to get structured output instead of English text:
+Add `--json` to `prepare` to get structured output instead of English text:
 
 ```sh
 harambee prepare --name Nov --json
 # {"name":"Nov","read":4,"beforeSince":0,"alreadyStaged":0,"staged":2,"total":"50.00","rejected":{},"instructionsPath":"...","reviewPath":"..."}
 ```
 
-Errors are printed as JSON to standard error with a non-zero exit code:
+With `--json`, errors after argument parsing are printed as JSON to standard error with a non-zero exit code. Other commands still print their successful results as text:
 
 ```sh
 harambee prepare --name Nov --json
