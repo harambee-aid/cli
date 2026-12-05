@@ -109,6 +109,7 @@ export async function run(
     .version(version, '-v, --version', 'print the version')
     .description('Stage beneficiary registrations as a disbursement in the Stellar Disbursement Platform')
     .option('-c, --config <path>', 'config file', 'harambee.yml')
+    .option('--json', 'output results as JSON')
     .exitOverride()
     .configureOutput({
       writeOut: (text) => io.out(text.trimEnd()),
@@ -138,19 +139,24 @@ export async function run(
           { config, source: createSource(config), state, ...(since ? { since } : {}), dryRun: opts.dryRun },
           opts.name,
         );
-        const sinceSummary = opts.since === undefined ? '' : `, ${r.beforeSince} before --since`;
-        const dryLabel = opts.dryRun ? ' (dry run)' : '';
-        io.out(
-          `Read ${r.read} submissions${sinceSummary}, ${r.alreadyStaged} already staged in earlier batches.${dryLabel}`,
-        );
-        io.out(`Staged ${r.staged} transfers totalling ${r.total}.${dryLabel}`);
-        const rejected = Object.entries(r.rejected);
-        const total = rejected.reduce((sum, [, n]) => sum + n, 0);
-        if (total > 0) io.out(`Rejected ${total}: ${rejected.map(([c, n]) => `${c} ${n}`).join(', ')}.${dryLabel}`);
-        if (!opts.dryRun) {
-          io.out(`Instructions: ${r.instructionsPath}`);
-          io.out(`Review: ${r.reviewPath}`);
-          io.out(`Next: check the review file, then run: harambee push --name ${r.name}`);
+        const globalOpts = program.opts<{ json?: boolean }>();
+        if (globalOpts.json) {
+          io.out(JSON.stringify(r));
+        } else {
+          const sinceSummary = opts.since === undefined ? '' : `, ${r.beforeSince} before --since`;
+          const dryLabel = opts.dryRun ? ' (dry run)' : '';
+          io.out(
+            `Read ${r.read} submissions${sinceSummary}, ${r.alreadyStaged} already staged in earlier batches.${dryLabel}`,
+          );
+          io.out(`Staged ${r.staged} transfers totalling ${r.total}.${dryLabel}`);
+          const rejected = Object.entries(r.rejected);
+          const total = rejected.reduce((sum, [, n]) => sum + n, 0);
+          if (total > 0) io.out(`Rejected ${total}: ${rejected.map(([c, n]) => `${c} ${n}`).join(', ')}.${dryLabel}`);
+          if (!opts.dryRun) {
+            io.out(`Instructions: ${r.instructionsPath}`);
+            io.out(`Review: ${r.reviewPath}`);
+            io.out(`Next: check the review file, then run: harambee push --name ${r.name}`);
+          }
         }
       }),
     );
@@ -310,12 +316,21 @@ export async function run(
     return 0;
   } catch (err) {
     if (err instanceof CommanderError) return err.exitCode;
+    const globalOpts = program.opts<{ json?: boolean }>();
     if (KNOWN_ERRORS.some((E) => err instanceof E)) {
-      io.err(`error: ${(err as Error).message}`);
-      for (const line of sdpDetails(err)) io.err(line);
+      if (globalOpts.json) {
+        io.err(JSON.stringify({ error: (err as Error).message }));
+      } else {
+        io.err(`error: ${(err as Error).message}`);
+        for (const line of sdpDetails(err)) io.err(line);
+      }
       return 1;
     }
-    io.err(`unexpected error: ${(err as Error).message}`);
+    if (globalOpts.json) {
+      io.err(JSON.stringify({ error: `unexpected error: ${(err as Error).message}` }));
+    } else {
+      io.err(`unexpected error: ${(err as Error).message}`);
+    }
     return 1;
   }
 }

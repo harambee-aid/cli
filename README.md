@@ -42,6 +42,23 @@ report ◀──sync── payment results ◀───────────�
 
 Every command reads `harambee.yml` in the current folder. Use `--config <path>` for another.
 
+## JSON output
+
+Add `--json` to any command to get structured output instead of English text:
+
+```sh
+harambee prepare --name Nov --json
+# {"name":"Nov","read":4,"beforeSince":0,"alreadyStaged":0,"staged":2,"total":"50.00","rejected":{},"instructionsPath":"...","reviewPath":"..."}
+```
+
+Errors are printed as JSON to standard error with a non-zero exit code:
+
+```sh
+harambee prepare --name Nov --json
+# stderr: {"error":"a batch named \"Nov\" already exists"}
+# exit code: 1
+```
+
 ## Try it without an SDP
 
 The [mock SDP](https://github.com/harambee-aid/mock-sdp) stands in for the real one, and
