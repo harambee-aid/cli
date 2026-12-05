@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -81,6 +81,33 @@ out: ${JSON.stringify(join(dir, 'out'))}
       (d) => d.name === name,
     );
   };
+
+  it('previews, filters and stages a batch, then removes its local instructions', async () => {
+    const name = batchName();
+    const instructions = join(dir, 'out', `${name}.instructions.csv`);
+    writeFileSync(join(dir, 'registrations.csv'), firstWave.replace('\n2,2026-11-02', '\n2,2026-11-01'));
+
+    expect(await cli('--json', 'prepare', '--name', name, '--since', '2026-11-02', '--dry-run')).toBe(0);
+    expect(JSON.parse(out[0] ?? '')).toMatchObject({ read: 14, beforeSince: 1, staged: 11 });
+    expect(existsSync(join(dir, 'state.sqlite'))).toBe(false);
+    expect(existsSync(instructions)).toBe(false);
+
+    out.length = 0;
+    expect(await cli('prepare', '--name', name, '--since', '2026-11-02')).toBe(0);
+    expect(existsSync(instructions)).toBe(true);
+    out.length = 0;
+    expect(await cli('status')).toBe(0);
+    expect(out.join('\n')).toContain(`${name}: prepared, 11 people, 235.00 total`);
+
+    out.length = 0;
+    expect(await cli('push', '--name', name, '--delete-instructions')).toBe(0);
+    expect(existsSync(instructions)).toBe(false);
+    expect(await disbursement(name)).toMatchObject({ status: 'READY', total_payments: 11 });
+    out.length = 0;
+    expect(await cli('status')).toBe(0);
+    expect(out.join('\n')).toContain(`${name}: pushed, 11 people, 235.00 total`);
+    expect(await cli('report', '--name', name)).toBe(0);
+  });
 
   it('takes registrations to staged payments, then to a report and a sample', async () => {
     const name = batchName();
@@ -168,7 +195,7 @@ out: ${JSON.stringify(join(dir, 'out'))}
     expect(await disbursement(name)).toBeUndefined();
 
     expect(await cli('prepare', '--name', name)).toBe(0);
-    expect(await cli('push', '--name', name)).toBe(0);
+    expect(await cli('push', '--name', name), err.join('\n')).toBe(0);
     expect((await disbursement(name))?.status).toBe('READY');
   });
 
