@@ -32,7 +32,8 @@ report ◀──sync── payment results ◀───────────�
 
 | Command | What it does |
 |---|---|
-| `harambee prepare --name <batch>` | Reads the registrations, checks them, prices them, and writes two files for you to review. Add `--since YYYY-MM-DD` to include only submissions from that UTC date onward |
+| `harambee prepare --name <batch>` | Reads the registrations, checks them, prices them, and writes two files for you to review. Add `--since YYYY-MM-DD` to include only submissions from that UTC date onward. Add `--dry-run` to see what would happen without writing files or touching the ledger |
+| `harambee status` | Lists all batches and their progress: name, stage, number of people, total amount, and payment counts |
 | `harambee push --name <batch>` | Stages the prepared batch in the SDP. Pays nothing. Add `--delete-instructions` to remove the instructions file after successful upload |
 | `harambee sync --name <batch>` | Pulls payment results from the SDP. `--write-back` also marks the submissions in Kobo |
 | `harambee report --name <batch>` | Prints a reconciliation report. `--format csv` and `--output <file>` are available |

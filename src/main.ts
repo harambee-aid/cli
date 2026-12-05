@@ -14,6 +14,7 @@ import { push, PushError } from './commands/push.js';
 import { report, reportChecksum, ReportError, verifyReport, type ReportFormat } from './commands/report.js';
 import { sample, SampleError } from './commands/sample.js';
 import { sync, SyncError } from './commands/sync.js';
+import { status } from './commands/status.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { createSource } from './factory.js';
 import { State, StateError } from './state.js';
@@ -129,24 +130,44 @@ export async function run(
     .description('read the registrations, check them and write the files to review')
     .requiredOption('-n, --name <name>', 'name for this batch, also used as the disbursement name')
     .option('--since <date>', 'consider submissions on or after YYYY-MM-DD (UTC)')
-    .action((opts: { name: string; since?: string }) =>
+    .option('--dry-run', 'show what would be staged without writing files or touching the ledger')
+    .action((opts: { name: string; since?: string; dryRun?: boolean }) =>
       withState(async (config, state) => {
         const since = opts.since === undefined ? undefined : parseSince(opts.since);
         const r = await prepare(
-          { config, source: createSource(config), state, ...(since ? { since } : {}) },
+          { config, source: createSource(config), state, ...(since ? { since } : {}), dryRun: opts.dryRun },
           opts.name,
         );
         const sinceSummary = opts.since === undefined ? '' : `, ${r.beforeSince} before --since`;
+        const dryLabel = opts.dryRun ? ' (dry run)' : '';
         io.out(
-          `Read ${r.read} submissions${sinceSummary}, ${r.alreadyStaged} already staged in earlier batches.`,
+          `Read ${r.read} submissions${sinceSummary}, ${r.alreadyStaged} already staged in earlier batches.${dryLabel}`,
         );
-        io.out(`Staged ${r.staged} transfers totalling ${r.total}.`);
+        io.out(`Staged ${r.staged} transfers totalling ${r.total}.${dryLabel}`);
         const rejected = Object.entries(r.rejected);
         const total = rejected.reduce((sum, [, n]) => sum + n, 0);
-        if (total > 0) io.out(`Rejected ${total}: ${rejected.map(([c, n]) => `${c} ${n}`).join(', ')}.`);
-        io.out(`Instructions: ${r.instructionsPath}`);
-        io.out(`Review: ${r.reviewPath}`);
-        io.out(`Next: check the review file, then run: harambee push --name ${r.name}`);
+        if (total > 0) io.out(`Rejected ${total}: ${rejected.map(([c, n]) => `${c} ${n}`).join(', ')}.${dryLabel}`);
+        if (!opts.dryRun) {
+          io.out(`Instructions: ${r.instructionsPath}`);
+          io.out(`Review: ${r.reviewPath}`);
+          io.out(`Next: check the review file, then run: harambee push --name ${r.name}`);
+        }
+      }),
+    );
+
+  program
+    .command('status')
+    .description('list all batches and their progress')
+    .action(() =>
+      withState(async (_, state) => {
+        const batches = status(state);
+        if (batches.length === 0) {
+          io.out('No batches have been prepared yet.');
+          return;
+        }
+        for (const b of batches) {
+          io.out(`${b.name}: ${b.stage}, ${b.people} people, ${b.total} total, paid ${b.paid}, failed ${b.failed}, pending ${b.pending}`);
+        }
       }),
     );
 
