@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { PaymentQuery, SdpClient, SdpPayment } from '@harambee-aid/connectors';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prepare } from '../src/commands/prepare.js';
-import { sync, type SyncDeps } from '../src/commands/sync.js';
+import { failedLines, sync, type SyncDeps } from '../src/commands/sync.js';
 import { State } from '../src/state.js';
 import { listSource, now, registrations, testConfig } from './helpers.js';
 
@@ -66,6 +66,7 @@ describe('sync', () => {
       disbursementId: 'd-1',
       counts: { PAID: 1, FAILED: 1, PENDING: 0, CANCELED: 0 },
       missing: 0,
+      failed: ['s4'],
     });
     expect(statuses()).toEqual(['PAID', 'FAILED']);
   });
@@ -123,6 +124,36 @@ describe('sync', () => {
 
     state.saveBatch({ name: 'Raw', createdAt: now, transfers: [], rejections: [] }, 'h');
     await expect(sync({ state, sdp }, 'Raw')).rejects.toThrow(/has not been pushed yet/);
+  });
+});
+
+describe('failed submissions', () => {
+  it('lists none when nothing failed', async () => {
+    const { sdp } = fakeSdp([payment('s1', 'SUCCESS'), payment('s4', 'PENDING')]);
+    const r = await sync({ state, sdp }, 'Nov');
+    expect(r.failed).toEqual([]);
+    expect(failedLines(r.failed)).toEqual([]);
+  });
+
+  it('lists the submission id of each failed payment', async () => {
+    const { sdp } = fakeSdp([payment('s1', 'FAILED'), payment('s4', 'FAILED')]);
+    const r = await sync({ state, sdp }, 'Nov');
+    expect(r.failed).toEqual(['s1', 's4']);
+    expect(failedLines(r.failed)).toEqual(['Failed submissions:', '  s1', '  s4']);
+  });
+
+  it('shows the first 20 and counts the rest', () => {
+    const ids = Array.from({ length: 23 }, (_, i) => `sub-${i + 1}`);
+    const lines = failedLines(ids);
+    expect(lines).toHaveLength(22);
+    expect(lines[0]).toBe('Failed submissions:');
+    expect(lines.slice(1, 21)).toEqual(ids.slice(0, 20).map((id) => `  ${id}`));
+    expect(lines[21]).toBe('  and 3 more');
+  });
+
+  it('shows exactly 20 without a remainder line', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `sub-${i + 1}`);
+    expect(failedLines(ids)).toHaveLength(21);
   });
 });
 
