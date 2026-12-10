@@ -204,6 +204,30 @@ describe('errors and help', () => {
     expect(errLines[0]).toMatch(/^error: cannot read config/);
   });
 
+  it('reads the config path from --config alone', async () => {
+    expect(await run(['node', 'harambee', '--config', configPath, 'status'], io, env)).toBe(0);
+    expect(errLines).toEqual([]);
+  });
+
+  it('reads the config path from HARAMBEE_CONFIG alone', async () => {
+    expect(await run(['node', 'harambee', 'status'], io, { ...env, HARAMBEE_CONFIG: configPath })).toBe(0);
+    expect(errLines).toEqual([]);
+  });
+
+  it('ignores an empty HARAMBEE_CONFIG', async () => {
+    expect(await run(['node', 'harambee', 'status'], io, { ...env, HARAMBEE_CONFIG: '' })).toBe(1);
+    expect(errLines[0]).toContain('cannot read config at harambee.yml');
+  });
+
+  it('prefers --config over HARAMBEE_CONFIG', async () => {
+    const missing = join(dir, 'nope.yml');
+    expect(await run(['node', 'harambee', '--config', configPath, 'status'], io, { ...env, HARAMBEE_CONFIG: missing })).toBe(0);
+    expect(errLines).toEqual([]);
+
+    expect(await run(['node', 'harambee', '--config', missing, 'status'], io, { ...env, HARAMBEE_CONFIG: configPath })).toBe(1);
+    expect(errLines[0]).toContain(`cannot read config at ${missing}`);
+  });
+
   it('names a missing environment variable', async () => {
     const code = await run(['node', 'harambee', '--config', configPath, 'prepare', '-n', 'x'], io, {});
     expect(code).toBe(1);

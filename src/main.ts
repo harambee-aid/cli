@@ -108,7 +108,7 @@ export async function run(
     .name('harambee')
     .version(version, '-v, --version', 'print the version')
     .description('Stage beneficiary registrations as a disbursement in the Stellar Disbursement Platform')
-    .option('-c, --config <path>', 'config file', 'harambee.yml')
+    .option('-c, --config <path>', 'config file (env: HARAMBEE_CONFIG)', env.HARAMBEE_CONFIG || 'harambee.yml')
     .option('--json', 'output prepare results and errors as JSON')
     .exitOverride()
     .configureOutput({

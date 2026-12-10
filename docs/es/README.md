@@ -32,7 +32,8 @@ report ◀──sync── payment results ◀───────────�
 | `harambee sample --name <batch> --seed <text> --percent 10` | Elige a personas pagadas para verificarlas, siempre las mismas para la misma semilla |
 | `harambee discard --name <batch>` | Descarta un lote preparado que nunca se envió, para que puedas corregir algo y prepararlo de nuevo |
 
-Todos los comandos leen `harambee.yml` en la carpeta actual. Usa `--config <path>` para otro.
+Todos los comandos leen `harambee.yml` en la carpeta actual. Usa `--config <path>` para otro,
+o define `HARAMBEE_CONFIG` para cambiar el valor por defecto en toda una terminal.
 
 ## Pruébalo sin una SDP
 
