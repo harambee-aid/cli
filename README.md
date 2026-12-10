@@ -40,7 +40,8 @@ report ◀──sync── payment results ◀───────────�
 | `harambee sample --name <batch> --seed <text> --percent 10` | Picks paid people to check on, the same ones every time for the same seed |
 | `harambee discard --name <batch>` | Throws away a prepared batch that was never pushed, so you can fix something and prepare again |
 
-Every command reads `harambee.yml` in the current folder. Use `--config <path>` for another.
+Every command reads `harambee.yml` in the current folder. Use `--config <path>` for another,
+or set `HARAMBEE_CONFIG` to change the default for a whole shell.
 
 ## JSON output
 
@@ -114,12 +115,14 @@ commented starting point.
 | `amount` | A `flat` amount, or `per_household` with a base and a rate per member, an optional `cap`, and `precision` |
 | `state`, `out` | Where the ledger and the review files go. They default to `harambee.sqlite` and `harambee-out` |
 
-Secrets come from the environment, never the config file:
+Secrets come from the environment, never the config file. The environment can also name
+the config file:
 
 | Variable | Needed when |
 |---|---|
 | `SDP_API_KEY` | Always. An SDP API key starts with `SDP_` |
 | `KOBO_TOKEN` | The source is Kobo |
+| `HARAMBEE_CONFIG` | Optional. The config file to read when `--config` is not given. An explicit `--config` wins |
 
 Amounts are written as quoted text, like `"25.00"`, so no number ever passes through a
 float. A question inside a Kobo group is written with its full path, like
