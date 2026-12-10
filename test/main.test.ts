@@ -197,6 +197,43 @@ describe('harambee prepare', () => {
   });
 });
 
+describe('harambee prepare at the platform limit of 10,000 payments', () => {
+  // n invented people with distinct phone numbers, all of whom pass the checks
+  const writeRegistrations = (n: number) =>
+    writeFileSync(
+      join(dir, 'registrations.csv'),
+      '_id,_submission_time,name,phone,dob,members\n' +
+        Array.from({ length: n }, (_, i) => `${i + 1},2026-11-02T08:30:00,Person ${i + 1},07${12000000 + i},1990-04-12,2\n`).join(''),
+    );
+
+  it('refuses 10,001 payments and leaves no batch and no files behind', async () => {
+    writeRegistrations(10_001);
+    expect(await cli('prepare', '--name', 'Big')).toBe(1);
+    expect(errLines).toEqual([
+      'error: the platform takes at most 10000 payments in one disbursement and this batch has 10001',
+    ]);
+    expect(outLines).toEqual([]);
+    const state = State.open(join(dir, 'state.sqlite'));
+    expect(state.listBatches()).toEqual([]);
+    expect(state.stagedIds().size).toBe(0);
+    state.close();
+    expect(existsSync(join(dir, 'out'))).toBe(false);
+  });
+
+  it('stages exactly 10,000 payments', async () => {
+    writeRegistrations(10_000);
+    expect(await cli('prepare', '--name', 'Big')).toBe(0);
+    expect(errLines).toEqual([]);
+    expect(outLines[1]).toBe('Staged 10000 transfers totalling 200000.00.');
+    const state = State.open(join(dir, 'state.sqlite'));
+    expect(state.transfersOf('Big')).toHaveLength(10_000);
+    state.close();
+    const instructions = readFileSync(join(dir, 'out', 'Big.instructions.csv'), 'utf8');
+    expect(instructions.trimEnd().split('\n')).toHaveLength(10_001);
+    expect(existsSync(join(dir, 'out', 'Big.review.csv'))).toBe(true);
+  });
+});
+
 describe('errors and help', () => {
   it('names a config file it cannot read', async () => {
     const code = await run(['node', 'harambee', '--config', join(dir, 'nope.yml'), 'prepare', '-n', 'x'], io, env);
