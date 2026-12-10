@@ -13,7 +13,7 @@ import { prepare, PrepareError } from './commands/prepare.js';
 import { push, PushError } from './commands/push.js';
 import { report, reportChecksum, ReportError, verifyReport, type ReportFormat } from './commands/report.js';
 import { sample, SampleError } from './commands/sample.js';
-import { sync, SyncError } from './commands/sync.js';
+import { failedLines, sync, SyncError } from './commands/sync.js';
 import { status } from './commands/status.js';
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { createSource } from './factory.js';
@@ -231,6 +231,7 @@ export async function run(
         const c = r.counts;
         io.out(`Synced "${r.name}" (disbursement ${r.disbursementId}).`);
         io.out(`Paid ${c.PAID}, failed ${c.FAILED}, pending ${c.PENDING}, canceled ${c.CANCELED}.`);
+        for (const line of failedLines(r.failed)) io.out(line);
         if (r.missing > 0) io.out(`${r.missing} payments are not visible in the SDP yet.`);
         if (r.koboMarked) {
           const k = r.koboMarked;

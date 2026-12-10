@@ -19,12 +19,25 @@ export interface SyncResult {
   counts: Record<PaymentStatus, number>;
   // people in the batch whose payment the sdp has not shown yet
   missing: number;
+  // submission ids of the failed payments, so staff can follow them up.
+  // ids only: nothing else about the person
+  failed: string[];
   koboMarked?: { approved: number; onHold: number; notApproved: number };
 }
 
 // payments are created when the file is uploaded, a little after the batch was
 // prepared. look back an hour further than that so clock drift cannot hide one
 const LOOKBACK_MS = 60 * 60 * 1000;
+
+// how many failed submission ids to print before giving only a count
+const MAX_FAILED = 20;
+
+export function failedLines(failed: readonly string[]): string[] {
+  if (failed.length === 0) return [];
+  const lines = ['Failed submissions:', ...failed.slice(0, MAX_FAILED).map((id) => `  ${id}`)];
+  if (failed.length > MAX_FAILED) lines.push(`  and ${failed.length - MAX_FAILED} more`);
+  return lines;
+}
 
 function outcome(status: string): PaymentStatus {
   switch (status) {
@@ -70,18 +83,20 @@ export async function sync(deps: SyncDeps, name: string): Promise<SyncResult> {
     counts[status] += 1;
   }
 
+  const ids = (wanted: PaymentStatus) =>
+    [...found].filter(([, status]) => status === wanted).map(([id]) => id);
+
   const result: SyncResult = {
     name,
     disbursementId: batch.disbursementId,
     counts,
     missing: transfers.length - found.size,
+    failed: ids('FAILED'),
   };
 
   if (deps.writeBack && deps.kobo) {
-    const ids = (wanted: PaymentStatus) =>
-      [...found].filter(([, status]) => status === wanted).map(([id]) => id);
     const approved = ids('PAID');
-    const onHold = ids('FAILED');
+    const onHold = result.failed;
     const notApproved = state.rejectionsOf(name).map((r) => r.submissionId);
 
     if (approved.length > 0) await deps.kobo.setValidation(approved, 'approved');

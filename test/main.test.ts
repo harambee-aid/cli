@@ -105,7 +105,9 @@ interface Request {
 }
 
 // a stand-in for the sdp that answers only what push needs
-function fakeSdp(opts: { uploadStatus?: number; uploadErrors?: Record<string, string> } = {}) {
+function fakeSdp(
+  opts: { uploadStatus?: number; uploadErrors?: Record<string, string>; secondStatus?: string } = {},
+) {
   const requests: Request[] = [];
   const fetchImpl: typeof fetch = async (input, init = {}) => {
     const url = new URL(String(input));
@@ -146,7 +148,7 @@ function fakeSdp(opts: { uploadStatus?: number; uploadErrors?: Record<string, st
       });
       return reply({
         pagination: { pages: 1, total: 2 },
-        data: [row('1', 'SUCCESS', '30.00'), row('4', 'PENDING', '25.00')],
+        data: [row('1', 'SUCCESS', '30.00'), row('4', opts.secondStatus ?? 'PENDING', '25.00')],
       });
     }
     if (method === 'PATCH' && url.pathname.endsWith('/data/validation_statuses/')) {
@@ -370,6 +372,20 @@ describe('harambee sync', () => {
     expect(outLines).toEqual([
       'Synced "Nov" (disbursement d-1).',
       'Paid 1, failed 0, pending 1, canceled 0.',
+    ]);
+  });
+
+  it('lists the submissions whose payment failed', async () => {
+    await stageAndPush();
+    const code = await run(['node', 'harambee', '--config', configPath, 'sync', '--name', 'Nov'], io, env, {
+      fetchImpl: fakeSdp({ secondStatus: 'FAILED' }).fetchImpl,
+    });
+    expect(code).toBe(0);
+    expect(outLines).toEqual([
+      'Synced "Nov" (disbursement d-1).',
+      'Paid 1, failed 1, pending 0, canceled 0.',
+      'Failed submissions:',
+      '  4',
     ]);
   });
 
